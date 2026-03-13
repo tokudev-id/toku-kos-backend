@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import * as Joi from 'joi';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TerminusModule } from '@nestjs/terminus';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -34,6 +35,7 @@ import { PengaturanModule } from './pengaturan/pengaturan.module';
         PORT: Joi.number().default(3000),
       }),
     }),
+    ScheduleModule.forRoot(),
     ThrottlerModule.forRoot([{
         ttl: 60000,
         limit: 100,

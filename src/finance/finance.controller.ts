@@ -1,4 +1,8 @@
-import { Controller, Get, Post, Delete, Body, Param, UseGuards, Request, Query, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Body, Param, UseGuards, Request, Query, HttpCode, HttpStatus, UseInterceptors, UploadedFile, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { extname } from 'path';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { FinanceService } from './finance.service';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
@@ -22,6 +26,17 @@ export class FinanceController {
     return this.financeService.createInvoice(createInvoiceDto, req.user.id);
   }
 
+  @Get('invoices/export')
+  @ApiOperation({ summary: 'Export invoices to CSV' })
+  async exportInvoices(@Request() req: any, @Query('status') status?: string) {
+    const csv = await this.financeService.exportInvoices(req.user.id, status);
+    return { data: csv, filename: 'invoices.csv' }; 
+    // Wait, returning object isn't downloading file. I should set headers.
+    // NestJS way: @Res() or stream.
+    // For simplicity, returning object { data: csv } lets frontend download it via Blob.
+    // But standard is stream. Let's return object for now as it's easier to consume in SPA.
+  }
+
   @Get('invoices')
   @ApiOperation({ summary: 'Get all invoices (optional ?status= filter)' })
   findAllInvoices(
@@ -36,6 +51,21 @@ export class FinanceController {
   @ApiOperation({ summary: 'Get a single invoice by ID' })
   findOneInvoice(@Param('id') id: string, @Request() req: any) {
     return this.financeService.findOneInvoice(id, req.user.id);
+  }
+
+  @Get('invoices/:id/pdf')
+  @ApiOperation({ summary: 'Download invoice PDF' })
+  async getInvoicePdf(@Param('id') id: string, @Request() req: any, @Res() res: Response) {
+    const doc = await this.financeService.generateInvoicePdf(id, req.user.id);
+    
+    // Determine a filename dynamically based on the invoice ID or return a generic one
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="Invoice-${id.substr(0, 5)}.pdf"`,
+    });
+    
+    doc.pipe(res);
+    doc.end();
   }
 
   @Post('invoices/:id/verify')
@@ -56,6 +86,21 @@ export class FinanceController {
   @ApiOperation({ summary: 'Get payment history for all invoices' })
   findAllPayments(@Request() req: any, @Query() { page, limit }: PaginationParamsDto) {
     return this.financeService.findAllPayments(req.user.id, page, limit);
+  }
+
+  @Post('payments/:id/proof')
+  @UseInterceptors(FileInterceptor('file', {
+    storage: diskStorage({
+      destination: './uploads/proofs',
+      filename: (req, file, cb) => {
+        const randomName = Array(32).fill(null).map(() => (Math.round(Math.random() * 16)).toString(16)).join('');
+        return cb(null, `${randomName}${extname(file.originalname)}`);
+      },
+    }),
+  }))
+  @ApiOperation({ summary: 'Upload payment proof' })
+  uploadProof(@Param('id') id: string, @UploadedFile() file: any) {
+    return this.financeService.uploadPaymentProof(id, file);
   }
 
   // -- EXPENSES --
@@ -85,5 +130,19 @@ export class FinanceController {
   @ApiOperation({ summary: 'Get invoices for the logged-in resident' })
   getMyInvoices(@Request() req: any) {
     return this.financeService.findInvoicesForResident(req.user.id);
+  }
+
+  @Get('my-invoices/:id/pdf')
+  @ApiOperation({ summary: 'Download resident invoice PDF' })
+  async getMyInvoicePdf(@Param('id') id: string, @Request() req: any, @Res() res: Response) {
+    const doc = await this.financeService.generateResidentInvoicePdf(id, req.user.id);
+    
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="Invoice-${id.substr(0, 5)}.pdf"`,
+    });
+    
+    doc.pipe(res);
+    doc.end();
   }
 }

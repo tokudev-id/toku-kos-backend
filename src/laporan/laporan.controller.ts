@@ -21,4 +21,11 @@ export class LaporanController {
   getCashflow(@Request() req: any) {
     return this.laporanService.getCashflow(req.user.id);
   }
+
+  @Get('export')
+  @ApiOperation({ summary: 'Export 12-month financial report to CSV' })
+  async exportReport(@Request() req: any) {
+    const csv = await this.laporanService.exportReport(req.user.id);
+    return { data: csv, filename: 'laporan_keuangan.csv' };
+  }
 }

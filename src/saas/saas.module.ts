@@ -10,5 +10,6 @@ import { Room } from '../rooms/entities/room.entity';
   imports: [TypeOrmModule.forFeature([Subscription, SubscriptionPlan, Room])],
   controllers: [SaasController],
   providers: [SaasService],
+  exports: [SaasService],
 })
 export class SaasModule {}

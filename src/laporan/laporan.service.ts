@@ -19,17 +19,17 @@ export class LaporanService {
 
     const totalPemasukan = await this.paymentsRepository
       .createQueryBuilder('payment')
-      .innerJoin('payment.invoice', 'invoice')
+      .leftJoin('payment.invoice', 'invoice')
       .where('invoice.owner_id = :ownerId', { ownerId })
       .andWhere('payment.created_at >= :from', { from: sixMonthsAgo })
-      .select('COALESCE(SUM(payment.amount), 0)', 'total')
+      .select('SUM(payment.amount)', 'total')
       .getRawOne();
 
     const totalPengeluaran = await this.expensesRepository
       .createQueryBuilder('expense')
       .where('expense.owner_id = :ownerId', { ownerId })
       .andWhere('expense.expense_date >= :from', { from: sixMonthsAgo })
-      .select('COALESCE(SUM(expense.amount), 0)', 'total')
+      .select('SUM(expense.amount)', 'total')
       .getRawOne();
 
     const pemasukan = parseFloat(totalPemasukan.total) || 0;
@@ -43,9 +43,9 @@ export class LaporanService {
     };
   }
 
-  async getCashflow(ownerId: string) {
-    const months: { label: string; from: Date; to: Date }[] = [];
-    for (let i = 5; i >= 0; i--) {
+  async getCashflow(ownerId: string, monthsCount = 6) {
+    const months = [];
+    for (let i = monthsCount - 1; i >= 0; i--) {
       const d = new Date();
       d.setDate(1);
       d.setMonth(d.getMonth() - i);
@@ -59,7 +59,7 @@ export class LaporanService {
       months.map(async ({ label, from, to }) => {
         const pemasukan = await this.paymentsRepository
           .createQueryBuilder('payment')
-          .innerJoin('payment.invoice', 'invoice')
+          .leftJoin('payment.invoice', 'invoice')
           .where('invoice.owner_id = :ownerId', { ownerId })
           .andWhere('payment.created_at BETWEEN :from AND :to', { from, to })
           .select('COALESCE(SUM(payment.amount), 0)', 'total')
@@ -74,12 +74,23 @@ export class LaporanService {
 
         return {
           month: label,
-          pemasukan: parseFloat(pemasukan.total) || 0,
-          pengeluaran: parseFloat(pengeluaran.total) || 0,
+          income: parseFloat(pemasukan.total) || 0,
+          expense: parseFloat(pengeluaran.total) || 0,
         };
       }),
     );
-
     return cashflow;
+  }
+
+  async exportReport(ownerId: string): Promise<string> {
+    const data = await this.getCashflow(ownerId, 12); // Export last 12 months
+    const header = ['Bulan', 'Pemasukan', 'Pengeluaran', 'Laba Bersih'].join(',');
+    const rows = data.map(d => [
+      d.month,
+      d.income,
+      d.expense,
+      d.income - d.expense
+    ].join(','));
+    return [header, ...rows].join('\n');
   }
 }

@@ -29,6 +29,9 @@ export class Payment {
   @Column('decimal', { precision: 10, scale: 2 })
   amount: number;
 
+  @Column({ nullable: true })
+  proof_file: string;
+
   @Column({ type: 'enum', enum: PaymentMethod, default: PaymentMethod.MANUAL_TRANSFER })
   payment_method: PaymentMethod;
 

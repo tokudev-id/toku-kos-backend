@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Body, UseGuards, Request } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { SaasService } from './saas.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -20,6 +20,12 @@ export class SaasController {
   @ApiOperation({ summary: 'Get current owner subscription' })
   getSubscription(@Request() req: any) {
     return this.saasService.getActiveSubscription(req.user.id);
+  }
+
+  @Post('subscription/upgrade')
+  @ApiOperation({ summary: 'Upgrade subscription to a new plan' })
+  upgradeSubscription(@Body('planId') planId: string, @Request() req: any) {
+    return this.saasService.upgradeSubscription(req.user.id, planId);
   }
 
   @Get('usage')

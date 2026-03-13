@@ -1,10 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Room } from './entities/room.entity';
 import { CreateRoomDto } from './dto/create-room.dto';
 import { UpdateRoomDto } from './dto/update-room.dto';
 import { PropertiesService } from '../properties/properties.service';
+import { SaasService } from '../saas/saas.service';
 
 @Injectable()
 export class RoomsService {
@@ -12,9 +13,15 @@ export class RoomsService {
     @InjectRepository(Room)
     private roomsRepository: Repository<Room>,
     private propertiesService: PropertiesService,
+    private saasService: SaasService,
   ) {}
 
   async create(createRoomDto: CreateRoomDto, ownerId: string): Promise<Room> {
+    const usage = await this.saasService.getUsage(ownerId);
+    if (usage.plan_room_limit !== null && usage.rooms_used >= usage.plan_room_limit) {
+      throw new ForbiddenException(`Plan limit reached. You can only create up to ${usage.plan_room_limit} rooms.`);
+    }
+
     await this.propertiesService.findOne(createRoomDto.property_id, ownerId);
     const room = this.roomsRepository.create(createRoomDto);
     return await this.roomsRepository.save(room);
