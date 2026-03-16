@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { Resident, ResidentStatus } from './entities/resident.entity';
 import { CreateResidentDto } from './dto/create-resident.dto';
 import { UpdateResidentDto } from './dto/update-resident.dto';
+import { FileUploadService } from '../common/services/file-upload.service';
 import * as bcrypt from 'bcrypt';
 import { WhatsappService } from '../integrations/whatsapp.service';
 
@@ -12,6 +13,7 @@ export class ResidentsService {
   constructor(
     @InjectRepository(Resident)
     private residentsRepository: Repository<Resident>,
+    private fileUploadService: FileUploadService,
     private whatsappService: WhatsappService,
   ) {}
 
@@ -70,6 +72,19 @@ export class ResidentsService {
       ...updateDto,
       check_in_date: updateDto.check_in_date ? new Date(updateDto.check_in_date) : resident.check_in_date,
     });
+    return await this.residentsRepository.save(resident);
+  }
+
+  async uploadKtp(id: string, file: any, ownerId: string): Promise<Resident> {
+    const resident = await this.findOne(id, ownerId);
+    if (file) {
+      const uploadResult = await this.fileUploadService.uploadFile(file, {
+        folder: 'toku-kos/residents/ktp',
+        resource_type: 'image',
+        tags: ['ktp', resident.id],
+      });
+      resident.identity_card_url = uploadResult.url;
+    }
     return await this.residentsRepository.save(resident);
   }
 

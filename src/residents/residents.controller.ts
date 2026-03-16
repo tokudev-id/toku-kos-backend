@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Patch, Body, Param, UseGuards, Request, Query } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, Param, UseGuards, Request, Query, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { ResidentsService } from './residents.service';
 import { CreateResidentDto } from './dto/create-resident.dto';
@@ -24,6 +25,13 @@ export class ResidentsController {
   @ApiOperation({ summary: 'Get all residents for the authenticated owner' })
   findAll(@Request() req: any, @Query() { page, limit }: PaginationParamsDto) {
     return this.residentsService.findAll(req.user.id, page, limit);
+  }
+
+  @Post(':id/upload-ktp')
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiOperation({ summary: 'Upload KTP image for a resident (uses Cloudinary CDN)' })
+  uploadKtp(@Param('id') id: string, @UploadedFile() file: any, @Request() req: any) {
+    return this.residentsService.uploadKtp(id, file, req.user.id);
   }
 
   @Get(':id')
