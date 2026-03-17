@@ -1,5 +1,5 @@
 import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn, Index } from 'typeorm';
-import { Resident } from './resident.entity';
+import { ResidentTenancy } from './resident.entity';
 import { Room } from '../../rooms/entities/room.entity';
 
 export enum ContractStatus {
@@ -15,11 +15,15 @@ export class RentContract {
 
   @Index()
   @Column()
-  resident_id: string;
+  tenancy_id: string;
 
-  @ManyToOne(() => Resident)
-  @JoinColumn({ name: 'resident_id' })
-  resident: Resident;
+  @ManyToOne(() => ResidentTenancy)
+  @JoinColumn({ name: 'tenancy_id' })
+  tenancy: ResidentTenancy;
+
+  @ManyToOne(() => ResidentTenancy)
+  @JoinColumn({ name: 'tenancy_id' })
+  resident: ResidentTenancy;
 
   @Index()
   @Column()
@@ -46,4 +50,12 @@ export class RentContract {
 
   @UpdateDateColumn({ type: 'timestamp' })
   updated_at: Date;
+
+  get resident_id(): string {
+    return this.tenancy_id;
+  }
+
+  set resident_id(value: string) {
+    this.tenancy_id = value;
+  }
 }

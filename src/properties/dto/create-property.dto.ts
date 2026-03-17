@@ -10,8 +10,8 @@ export class CreatePropertyDto {
   address: string;
 
   @IsString()
-  @IsNotEmpty()
-  city: string;
+  @IsOptional()
+  city?: string;
 
   @IsString()
   @IsOptional()
@@ -24,4 +24,8 @@ export class CreatePropertyDto {
   @IsString()
   @IsOptional()
   notes?: string;
+
+  @IsString()
+  @IsOptional()
+  description?: string;
 }

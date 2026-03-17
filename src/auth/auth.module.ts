@@ -3,14 +3,15 @@ import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Owner } from './entities/owner.entity';
-import { Resident } from '../residents/entities/resident.entity';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './jwt.strategy';
+import { ResidentsModule } from '../residents/residents.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Owner, Resident]),
+    TypeOrmModule.forFeature([Owner]),
+    ResidentsModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

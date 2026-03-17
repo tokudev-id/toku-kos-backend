@@ -33,7 +33,7 @@ export class InventarisService {
   async removeTemplate(id: string, ownerId: string): Promise<void> {
     const template = await this.templatesRepository.findOne({ where: { id, owner_id: ownerId } });
     if (!template) throw new NotFoundException(`Inventory template ${id} not found.`);
-    await this.templatesRepository.remove(template);
+    await this.templatesRepository.softRemove(template);
   }
 
   async getRoomInventory(roomId: string): Promise<RoomInventoryItem[]> {

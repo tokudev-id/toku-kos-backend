@@ -1,27 +1,23 @@
-import { IsDateString, IsEmail, IsOptional, IsString } from 'class-validator';
+import { IsOptional, IsString } from 'class-validator';
 
-export class UpdateResidentDto {
-  @IsString()
-  @IsOptional()
-  full_name?: string;
-
-  @IsEmail()
-  @IsOptional()
-  email?: string;
-
-  @IsString()
-  @IsOptional()
-  phone_number?: string;
-
+export class UpdateTenancyDto {
   @IsString()
   @IsOptional()
   emergency_contact?: string;
-
-  @IsDateString()
-  @IsOptional()
-  check_in_date?: string;
 
   @IsString()
   @IsOptional()
   notes?: string;
 }
+
+export class UpdateProfileDto {
+  @IsString()
+  @IsOptional()
+  full_name?: string;
+
+  @IsString()
+  @IsOptional()
+  phone_number?: string;
+}
+
+export { UpdateTenancyDto as UpdateResidentDto };

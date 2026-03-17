@@ -1,40 +1,61 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { Resident, ResidentStatus } from './entities/resident.entity';
+import { IsNull, Repository } from 'typeorm';
+import { ResidentTenancy, ResidentStatus } from './entities/resident.entity';
+import { RentContract, ContractStatus } from './entities/rent-contract.entity';
+import { Room, RoomStatus } from '../rooms/entities/room.entity';
 import { CreateResidentDto } from './dto/create-resident.dto';
-import { UpdateResidentDto } from './dto/update-resident.dto';
-import { FileUploadService } from '../common/services/file-upload.service';
-import * as bcrypt from 'bcrypt';
+import { UpdateTenancyDto } from './dto/update-resident.dto';
 import { WhatsappService } from '../integrations/whatsapp.service';
+import { ResidentProfileService } from './resident-profile.service';
 
 @Injectable()
-export class ResidentsService {
+export class ResidentTenancyService {
   constructor(
-    @InjectRepository(Resident)
-    private residentsRepository: Repository<Resident>,
-    private fileUploadService: FileUploadService,
+    @InjectRepository(ResidentTenancy)
+    private residentsRepository: Repository<ResidentTenancy>,
+    @InjectRepository(RentContract)
+    private contractsRepository: Repository<RentContract>,
+    @InjectRepository(Room)
+    private roomsRepository: Repository<Room>,
+    private profileService: ResidentProfileService,
     private whatsappService: WhatsappService,
   ) {}
 
-  async create(createResidentDto: CreateResidentDto, ownerId: string): Promise<Resident> {
+  async create(createResidentDto: CreateResidentDto, ownerId: string): Promise<ResidentTenancy> {
+    const profile = await this.profileService.findOrCreate(createResidentDto.email, createResidentDto);
+
+    const existing = await this.residentsRepository.findOne({
+      where: {
+        owner_id: ownerId,
+        profile_id: profile.id,
+        deleted_at: IsNull(),
+      },
+    });
+
+    if (existing) {
+      throw new ConflictException('Resident already exists for this owner');
+    }
+
     const resident = this.residentsRepository.create({
-      ...createResidentDto,
       owner_id: ownerId,
+      profile_id: profile.id,
+      notes: createResidentDto.notes,
+      emergency_contact: createResidentDto.emergency_contact,
       check_in_date: createResidentDto.check_in_date ? new Date(createResidentDto.check_in_date) : undefined,
     });
     const savedResident = await this.residentsRepository.save(resident);
 
-    if (savedResident.phone_number) {
+    if (profile.phone_number) {
       try {
         await this.whatsappService.sendTemplateMessage(
-          savedResident.phone_number,
+          profile.phone_number,
           'welcome_resident',
           [
             {
               type: 'body',
               parameters: [
-                { type: 'text', text: savedResident.full_name },
+                { type: 'text', text: profile.full_name },
                 { type: 'text', text: 'TokuKos Management' },
               ],
             },
@@ -48,61 +69,99 @@ export class ResidentsService {
     return savedResident;
   }
 
-  async findAll(ownerId: string, page = 1, limit = 50): Promise<{ data: Resident[], total: number }> {
-    const [data, total] = await this.residentsRepository.findAndCount({
-      where: { owner_id: ownerId },
-      skip: (page - 1) * limit,
-      take: limit,
-      order: { created_at: 'DESC' }
-    });
+  async findAll(ownerId: string, page = 1, limit = 50, search?: string): Promise<{ data: ResidentTenancy[], total: number }> {
+    const query = this.residentsRepository.createQueryBuilder('resident')
+      .leftJoinAndSelect('resident.profile', 'profile')
+      .leftJoinAndMapOne('resident.room', RentContract, 'active_contract', 'active_contract.tenancy_id = resident.id AND active_contract.status = :activeStatus', { activeStatus: ContractStatus.ACTIVE })
+      .leftJoinAndMapOne('resident.room', Room, 'room', 'room.id = active_contract.room_id')
+      .leftJoinAndMapOne('room.property', 'room.property', 'property')
+      .where('resident.owner_id = :ownerId', { ownerId });
+
+    if (search) {
+      query.andWhere(
+        '(profile.full_name ILIKE :search OR profile.email ILIKE :search)',
+        { search: `%${search}%` }
+      );
+    }
+
+    const [data, total] = await query
+      .skip((page - 1) * limit)
+      .take(limit)
+      .orderBy('resident.created_at', 'DESC')
+      .getManyAndCount();
+
     return { data, total };
   }
 
-  async findOne(id: string, ownerId: string): Promise<Resident> {
-    const resident = await this.residentsRepository.findOne({ where: { id, owner_id: ownerId } });
+  async findOne(id: string, ownerId: string): Promise<ResidentTenancy> {
+    const resident = await this.residentsRepository.findOne({ 
+      where: { id, owner_id: ownerId },
+      relations: ['profile', 'history', 'history.room', 'history.room.property']
+    });
     if (!resident) {
       throw new NotFoundException(`Resident with ID ${id} not found.`);
     }
     return resident;
   }
 
-  async update(id: string, updateDto: UpdateResidentDto, ownerId: string): Promise<Resident> {
+  async update(id: string, updateDto: UpdateTenancyDto, ownerId: string): Promise<ResidentTenancy> {
     const resident = await this.findOne(id, ownerId);
     Object.assign(resident, {
       ...updateDto,
-      check_in_date: updateDto.check_in_date ? new Date(updateDto.check_in_date) : resident.check_in_date,
     });
     return await this.residentsRepository.save(resident);
   }
 
-  async uploadKtp(id: string, file: any, ownerId: string): Promise<Resident> {
-    const resident = await this.findOne(id, ownerId);
-    if (file) {
-      const uploadResult = await this.fileUploadService.uploadFile(file, {
-        folder: 'toku-kos/residents/ktp',
-        resource_type: 'image',
-        tags: ['ktp', resident.id],
-      });
-      resident.identity_card_url = uploadResult.url;
-    }
-    return await this.residentsRepository.save(resident);
+  async uploadKtpForMyProfile(profileId: string, file: any) {
+    return this.profileService.uploadKtp(profileId, file);
   }
 
-  async checkout(id: string, ownerId: string): Promise<Resident> {
+  async checkout(id: string, ownerId: string): Promise<ResidentTenancy> {
     const resident = await this.findOne(id, ownerId);
     resident.status = ResidentStatus.CHECKOUT;
+
+    const contract = await this.contractsRepository.findOne({
+      where: { tenancy_id: id, status: ContractStatus.ACTIVE },
+    });
+
+    if (contract) {
+      contract.status = ContractStatus.COMPLETED;
+      await this.contractsRepository.save(contract);
+
+      await this.roomsRepository.update(contract.room_id, {
+        status: RoomStatus.AVAILABLE,
+      });
+    }
+
     return await this.residentsRepository.save(resident);
   }
 
-  async updatePassword(id: string, password: string): Promise<void> {
-    const salt = await bcrypt.genSalt();
-    const password_hash = await bcrypt.hash(password, salt);
-    await this.residentsRepository.update(id, { password_hash });
+  async updatePassword(profileId: string, password: string): Promise<void> {
+    await this.profileService.updatePassword(profileId, password);
   }
 
-  async getMyProfile(residentId: string): Promise<Resident> {
-    const resident = await this.residentsRepository.findOne({ where: { id: residentId } });
-    if (!resident) throw new NotFoundException('Resident profile not found.');
-    return resident;
+  async getMyProfile(profileId: string): Promise<any> {
+    const profile = await this.profileService.findById(profileId);
+
+    const tenancy = await this.residentsRepository.findOne({
+      where: { profile_id: profileId, deleted_at: IsNull() },
+      relations: ['history', 'history.room', 'history.room.property'],
+      order: { created_at: 'DESC' },
+    });
+
+    if (!tenancy && !profile) throw new NotFoundException('Resident profile not found.');
+
+    const resolvedProfile = profile || tenancy?.profile;
+
+    return {
+      ...resolvedProfile,
+      emergency_contact: tenancy?.emergency_contact,
+      check_in_date: tenancy?.check_in_date,
+      notes: tenancy?.notes,
+      status: tenancy?.status,
+      history: tenancy?.history || [],
+    };
   }
 }
+
+export { ResidentTenancyService as ResidentsService };

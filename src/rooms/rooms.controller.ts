@@ -1,10 +1,23 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards, Request, Query, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  UseGuards,
+  Request,
+  Query,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { RoomsService } from './rooms.service';
 import { CreateRoomDto } from './dto/create-room.dto';
 import { UpdateRoomDto } from './dto/update-room.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { PaginationParamsDto } from '../common/dto/pagination.dto';
+import { QueryRoomDto } from './dto/query-room.dto';
 
 @ApiTags('Rooms')
 @ApiBearerAuth()
@@ -20,9 +33,21 @@ export class RoomsController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Get all rooms for the owner (across all properties)' })
-  findAll(@Request() req: any, @Query() { page, limit }: PaginationParamsDto) {
-    return this.roomsService.findAll(req.user.id, page, limit);
+  @ApiOperation({
+    summary: 'Get all rooms for the owner (across all properties)',
+  })
+  findAll(
+    @Request() req: any,
+    @Query() { page, limit, search, type, status }: QueryRoomDto,
+  ) {
+    return this.roomsService.findAll(
+      req.user.id,
+      page,
+      limit,
+      search,
+      type,
+      status,
+    );
   }
 
   @Get('property/:propertyId')
@@ -30,9 +55,17 @@ export class RoomsController {
   findAllByProperty(
     @Param('propertyId') propertyId: string,
     @Request() req: any,
-    @Query() { page, limit }: PaginationParamsDto
+    @Query() { page, limit, search, type, status }: QueryRoomDto,
   ) {
-    return this.roomsService.findAllByProperty(propertyId, req.user.id, page, limit);
+    return this.roomsService.findAllByProperty(
+      propertyId,
+      req.user.id,
+      page,
+      limit,
+      search,
+      type,
+      status,
+    );
   }
 
   @Get(':id')
@@ -43,7 +76,11 @@ export class RoomsController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Update a room' })
-  update(@Param('id') id: string, @Body() updateDto: UpdateRoomDto, @Request() req: any) {
+  update(
+    @Param('id') id: string,
+    @Body() updateDto: UpdateRoomDto,
+    @Request() req: any,
+  ) {
     return this.roomsService.update(id, updateDto, req.user.id);
   }
 

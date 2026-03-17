@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, IsEnum, IsNumber, IsOptional, IsArray, IsBoolean, IsUUID } from 'class-validator';
+import { IsNotEmpty, IsString, IsEnum, IsNumber, IsOptional, IsArray, IsBoolean, IsUUID, Min } from 'class-validator';
 import { RoomType, RoomStatus } from '../entities/room.entity';
 
 export class CreateRoomDto {
@@ -23,6 +23,7 @@ export class CreateRoomDto {
   size?: string;
 
   @IsNumber()
+  @Min(1)
   price_per_month: number;
 
   @IsNumber()
@@ -53,4 +54,9 @@ export class CreateRoomDto {
   @IsString({ each: true })
   @IsOptional()
   facilities?: string[];
+
+  @IsArray()
+  @IsUUID('4', { each: true })
+  @IsOptional()
+  image_ids?: string[];
 }

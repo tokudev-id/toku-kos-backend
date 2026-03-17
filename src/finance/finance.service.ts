@@ -44,7 +44,7 @@ export class FinanceService {
     let contract_id = createInvoiceDto.contract_id;
     if (!contract_id && createInvoiceDto.resident_id) {
       const contract = await this.contractsRepository.findOne({
-        where: { resident_id: createInvoiceDto.resident_id, status: 'ACTIVE' as any },
+        where: { tenancy_id: createInvoiceDto.resident_id, status: 'ACTIVE' as any },
       });
       if (!contract) throw new NotFoundException(`No active contract found for resident ${createInvoiceDto.resident_id}`);
       contract_id = contract.id;
@@ -185,8 +185,8 @@ export class FinanceService {
         .fontSize(12)
         .text('Bill To:')
         .fontSize(10)
-        .text(invoice.contract.resident.full_name)
-        .text(invoice.contract.resident.phone_number)
+        .text(invoice.contract.resident.full_name || '-')
+        .text(invoice.contract.resident.phone_number || '-')
         .text(`Room: ${invoice.contract.room?.room_code || 'N/A'}`)
         .text(`Property: ${invoice.contract.room?.property?.name || 'N/A'}`)
         .moveDown();
@@ -315,13 +315,17 @@ export class FinanceService {
   async removeExpense(id: string, ownerId: string): Promise<void> {
     const expense = await this.expensesRepository.findOne({ where: { id, owner_id: ownerId } });
     if (!expense) throw new NotFoundException(`Expense ${id} not found.`);
-    await this.expensesRepository.remove(expense);
+    await this.expensesRepository.softRemove(expense);
   }
 
   // --- Resident-facing ---
 
   async findInvoicesForResident(residentId: string): Promise<{ data: Invoice[]; total: number }> {
-    const contracts = await this.contractsRepository.find({ where: { resident_id: residentId } });
+    const contracts = await this.contractsRepository
+      .createQueryBuilder('contract')
+      .innerJoin('contract.tenancy', 'tenancy')
+      .where('tenancy.profile_id = :residentId', { residentId })
+      .getMany();
     const contractIds = contracts.map((c) => c.id);
     if (contractIds.length === 0) return { data: [], total: 0 };
 
@@ -335,7 +339,11 @@ export class FinanceService {
   }
 
   async generateResidentInvoicePdf(id: string, residentId: string): Promise<any> {
-    const contracts = await this.contractsRepository.find({ where: { resident_id: residentId } });
+    const contracts = await this.contractsRepository
+      .createQueryBuilder('contract')
+      .innerJoin('contract.tenancy', 'tenancy')
+      .where('tenancy.profile_id = :residentId', { residentId })
+      .getMany();
     const contractIds = contracts.map((c) => c.id);
     if (contractIds.length === 0) throw new ForbiddenException('Access denied');
 

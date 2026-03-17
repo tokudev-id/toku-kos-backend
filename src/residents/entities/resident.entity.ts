@@ -1,14 +1,19 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn, Index, Unique } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, DeleteDateColumn, ManyToOne, OneToMany, JoinColumn, Index } from 'typeorm';
 import { Owner } from '../../auth/entities/owner.entity';
+import { RentContract } from './rent-contract.entity';
+import { ResidentProfile } from './resident-profile.entity';
 
 export enum ResidentStatus {
   ACTIVE = 'ACTIVE',
   CHECKOUT = 'CHECKOUT',
 }
 
-@Entity('residents')
-@Unique(['email', 'owner_id'])
-export class Resident {
+@Entity('resident_tenancies')
+@Index('IDX_tenancies_profile_owner_active_unique', ['profile_id', 'owner_id'], {
+  unique: true,
+  where: '"deleted_at" IS NULL',
+})
+export class ResidentTenancy {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
@@ -20,20 +25,13 @@ export class Resident {
   @JoinColumn({ name: 'owner_id' })
   owner: Owner;
 
-  @Column({ nullable: true })
-  email: string;
-
-  @Column({ nullable: true, select: false })
-  password_hash: string;
-
+  @Index()
   @Column()
-  full_name: string;
+  profile_id: string;
 
-  @Column({ nullable: true })
-  phone_number: string;
-
-  @Column({ nullable: true })
-  identity_card_url: string;
+  @ManyToOne(() => ResidentProfile, { eager: true })
+  @JoinColumn({ name: 'profile_id' })
+  profile: ResidentProfile;
 
   @Column({ nullable: true })
   emergency_contact: string;
@@ -52,4 +50,32 @@ export class Resident {
 
   @UpdateDateColumn({ type: 'timestamp' })
   updated_at: Date;
+
+  @DeleteDateColumn({ type: 'timestamp', nullable: true })
+  deleted_at: Date | null;
+
+  @OneToMany(() => RentContract, (contract) => contract.tenancy)
+  history: RentContract[];
+
+  get full_name(): string | undefined {
+    return this.profile?.full_name;
+  }
+
+  get email(): string | undefined {
+    return this.profile?.email;
+  }
+
+  get phone_number(): string | undefined {
+    return this.profile?.phone_number;
+  }
+
+  get identity_card_url(): string | undefined {
+    return this.profile?.identity_card_url;
+  }
+
+  get password_hash(): string | undefined {
+    return this.profile?.password_hash;
+  }
 }
+
+export { ResidentTenancy as Resident };

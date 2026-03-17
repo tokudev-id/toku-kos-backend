@@ -12,40 +12,96 @@ export class PropertiesService {
     private propertiesRepository: Repository<Property>,
   ) {}
 
-  async create(createPropertyDto: CreatePropertyDto, ownerId: string): Promise<Property> {
-    const property = this.propertiesRepository.create({
-      ...createPropertyDto,
-      owner_id: ownerId,
-    });
-    return await this.propertiesRepository.save(property);
+  private normalizeProperty(property: Property): Property {
+    return {
+      ...property,
+      description: property.description ?? property.notes ?? undefined,
+    };
   }
 
-  async findAll(ownerId: string, page = 1, limit = 10): Promise<{ data: Property[], total: number }> {
-    const [data, total] = await this.propertiesRepository.findAndCount({
-      where: { owner_id: ownerId },
-      skip: (page - 1) * limit,
-      take: limit,
-      order: { created_at: 'DESC' }
+  async create(createPropertyDto: CreatePropertyDto, ownerId: string): Promise<Property> {
+    const { description, ...rest } = createPropertyDto;
+    const property = this.propertiesRepository.create({
+      ...rest,
+      notes: rest.notes ?? description,
+      description: description ?? rest.notes,
+      owner_id: ownerId,
     });
-    return { data, total };
+    const saved = await this.propertiesRepository.save(property);
+    return this.normalizeProperty(saved);
+  }
+
+  async findAll(ownerId: string, page = 1, limit = 10, search?: string): Promise<{ data: Property[], total: number }> {
+    const qb = this.propertiesRepository
+      .createQueryBuilder('property')
+      .where('property.owner_id = :ownerId', { ownerId })
+      .loadRelationCountAndMap('property.total_rooms', 'property.rooms')
+      .loadRelationCountAndMap(
+        'property.available_rooms',
+        'property.rooms',
+        'room',
+        (queryBuilder) => queryBuilder.where('room.status = :status', { status: 'AVAILABLE' }),
+      )
+      .orderBy('property.created_at', 'DESC')
+      .skip((page - 1) * limit)
+      .take(limit);
+
+    if (search) {
+      qb.andWhere(
+        '(property.name ILIKE :query OR property.address ILIKE :query OR property.city ILIKE :query)',
+        { query: `%${search}%` },
+      );
+    }
+
+    const [data, total] = await qb.getManyAndCount();
+
+    return {
+      data: data.map((property) => this.normalizeProperty(property)),
+      total,
+    };
   }
 
   async findOne(id: string, ownerId: string): Promise<Property> {
-    const property = await this.propertiesRepository.findOne({ where: { id, owner_id: ownerId } });
+    const property = await this.propertiesRepository
+      .createQueryBuilder('property')
+      .where('property.id = :id', { id })
+      .andWhere('property.owner_id = :ownerId', { ownerId })
+      .loadRelationCountAndMap('property.total_rooms', 'property.rooms')
+      .loadRelationCountAndMap(
+        'property.available_rooms',
+        'property.rooms',
+        'room',
+        (queryBuilder) => queryBuilder.where('room.status = :status', { status: 'AVAILABLE' }),
+      )
+      .getOne();
+
     if (!property) {
       throw new NotFoundException(`Property with ID ${id} not found.`);
     }
-    return property;
+    return this.normalizeProperty(property);
   }
 
   async update(id: string, updateDto: UpdatePropertyDto, ownerId: string): Promise<Property> {
     const property = await this.findOne(id, ownerId);
-    Object.assign(property, updateDto);
-    return await this.propertiesRepository.save(property);
+    const { description, ...rest } = updateDto;
+
+    Object.assign(property, rest);
+    if (description !== undefined) {
+      property.description = description;
+      if (rest.notes === undefined) {
+        property.notes = description;
+      }
+    }
+    if (rest.notes !== undefined && description === undefined) {
+      property.description = rest.notes;
+    }
+
+    const saved = await this.propertiesRepository.save(property);
+    return this.normalizeProperty(saved);
   }
 
   async remove(id: string, ownerId: string): Promise<void> {
     const property = await this.findOne(id, ownerId);
-    await this.propertiesRepository.remove(property);
+    await this.propertiesRepository.softRemove(property);
   }
 }

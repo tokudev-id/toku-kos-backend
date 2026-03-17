@@ -5,6 +5,8 @@ import * as Joi from 'joi';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TerminusModule } from '@nestjs/terminus';
 import { ScheduleModule } from '@nestjs/schedule';
+import { MulterModule } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -19,6 +21,7 @@ import { MaintenanceModule } from './maintenance/maintenance.module';
 import { LaporanModule } from './laporan/laporan.module';
 import { InventarisModule } from './inventaris/inventaris.module';
 import { PengaturanModule } from './pengaturan/pengaturan.module';
+import { MediaModule } from './media/media.module';
 
 @Module({
   imports: [
@@ -44,6 +47,12 @@ import { PengaturanModule } from './pengaturan/pengaturan.module';
         limit: 100,
     }]),
     TerminusModule,
+    MulterModule.register({
+      storage: memoryStorage(),
+      limits: {
+        fileSize: 10 * 1024 * 1024,
+      },
+    }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -70,6 +79,7 @@ import { PengaturanModule } from './pengaturan/pengaturan.module';
     LaporanModule,
     InventarisModule,
     PengaturanModule,
+    MediaModule,
   ],
   controllers: [AppController],
   providers: [AppService],

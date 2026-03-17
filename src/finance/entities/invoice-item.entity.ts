@@ -1,4 +1,4 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Index } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Index, DeleteDateColumn } from 'typeorm';
 import { Invoice } from './invoice.entity';
 
 export enum InvoiceItemCategory {
@@ -33,4 +33,7 @@ export class InvoiceItem {
 
   @Column({ type: 'enum', enum: InvoiceItemCategory, default: InvoiceItemCategory.OTHER })
   category: InvoiceItemCategory;
+
+  @DeleteDateColumn({ type: 'timestamp', nullable: true })
+  deleted_at: Date | null;
 }

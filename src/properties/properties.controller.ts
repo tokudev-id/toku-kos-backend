@@ -4,7 +4,7 @@ import { PropertiesService } from './properties.service';
 import { CreatePropertyDto } from './dto/create-property.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { PaginationParamsDto } from '../common/dto/pagination.dto';
+import { QueryPropertyDto } from './dto/query-property.dto';
 
 @ApiTags('Properties')
 @ApiBearerAuth()
@@ -21,8 +21,8 @@ export class PropertiesController {
 
   @Get()
   @ApiOperation({ summary: 'Get all properties for the authenticated owner' })
-  findAll(@Request() req: any, @Query() { page, limit }: PaginationParamsDto) {
-    return this.propertiesService.findAll(req.user.id, page, limit);
+  findAll(@Request() req: any, @Query() { page, limit, search }: QueryPropertyDto) {
+    return this.propertiesService.findAll(req.user.id, page, limit, search);
   }
 
   @Get(':id')

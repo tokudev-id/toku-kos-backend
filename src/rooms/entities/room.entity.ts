@@ -1,5 +1,6 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn, Index } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, DeleteDateColumn, ManyToOne, ManyToMany, JoinTable, JoinColumn, Index } from 'typeorm';
 import { Property } from '../../properties/entities/property.entity';
+import { Media } from '../../media/entities/media.entity';
 
 export enum RoomType {
   STANDARD = 'STANDARD',
@@ -22,7 +23,7 @@ export class Room {
   @Column()
   property_id: string;
 
-  @ManyToOne(() => Property)
+  @ManyToOne(() => Property, (property) => property.rooms)
   @JoinColumn({ name: 'property_id' })
   property: Property;
 
@@ -59,6 +60,10 @@ export class Room {
   @Column({ nullable: true })
   photo_url: string;
 
+  @ManyToMany(() => Media)
+  @JoinTable({ name: 'room_media' })
+  images?: Media[];
+
   @Column({ type: 'jsonb', default: [] })
   facilities: string[];
 
@@ -67,4 +72,7 @@ export class Room {
 
   @UpdateDateColumn({ type: 'timestamp' })
   updated_at: Date;
+
+  @DeleteDateColumn({ type: 'timestamp', nullable: true })
+  deleted_at: Date | null;
 }

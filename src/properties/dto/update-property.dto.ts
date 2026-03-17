@@ -24,4 +24,8 @@ export class UpdatePropertyDto {
   @IsString()
   @IsOptional()
   notes?: string;
+
+  @IsString()
+  @IsOptional()
+  description?: string;
 }

@@ -5,10 +5,11 @@ import { MaintenanceController } from './maintenance.controller';
 import { MaintenanceTicket } from './entities/maintenance-ticket.entity';
 import { Room } from '../rooms/entities/room.entity';
 import { IntegrationsModule } from '../integrations/integrations.module';
+import { ResidentTenancy } from '../residents/entities/resident.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([MaintenanceTicket, Room]),
+    TypeOrmModule.forFeature([MaintenanceTicket, Room, ResidentTenancy]),
     IntegrationsModule,
   ],
   controllers: [MaintenanceController],

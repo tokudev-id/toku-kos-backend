@@ -2,18 +2,40 @@ import { Controller, Get, Post, Patch, Body, Param, UseGuards, Request, Query, U
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { ResidentsService } from './residents.service';
+import { RentContractService } from './rent-contract.service';
 import { CreateResidentDto } from './dto/create-resident.dto';
-import { UpdateResidentDto } from './dto/update-resident.dto';
+import { CreateContractDto } from './dto/create-contract.dto';
+import { UpdateTenancyDto } from './dto/update-resident.dto';
 import { ActivateResidentDto } from './dto/activate-resident.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { PaginationParamsDto } from '../common/dto/pagination.dto';
 
 @ApiTags('Residents')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
 @Controller('residents')
 export class ResidentsController {
-  constructor(private readonly residentsService: ResidentsService) {}
+  constructor(
+    private readonly residentsService: ResidentsService,
+    private readonly contractService: RentContractService,
+  ) {}
+
+  @Post(':id/assign-room')
+  @ApiOperation({ summary: 'Assign a room and create a rent contract for this resident' })
+  assignRoom(@Param('id') id: string, @Body() dto: CreateContractDto, @Request() req: any) {
+    return this.contractService.assignRoom(id, req.user.id, dto);
+  }
+
+  @Get(':id/contracts')
+  @ApiOperation({ summary: 'Get all contracts for a resident' })
+  getContracts(@Param('id') id: string, @Request() req: any) {
+    return this.contractService.getContracts(id, req.user.id);
+  }
+
+  @Post(':id/contracts/:contractId/terminate')
+  @ApiOperation({ summary: 'Terminate an active rent contract' })
+  terminateContract(@Param('contractId') contractId: string, @Request() req: any) {
+    return this.contractService.terminateContract(contractId, req.user.id);
+  }
 
   @Post()
   @ApiOperation({ summary: 'Create a new resident' })
@@ -23,15 +45,21 @@ export class ResidentsController {
 
   @Get()
   @ApiOperation({ summary: 'Get all residents for the authenticated owner' })
-  findAll(@Request() req: any, @Query() { page, limit }: PaginationParamsDto) {
-    return this.residentsService.findAll(req.user.id, page, limit);
+  findAll(@Request() req: any, @Query() { page, limit, search }: any) {
+    return this.residentsService.findAll(req.user.id, page, limit, search);
   }
 
-  @Post(':id/upload-ktp')
+  @Get('me')
+  @ApiOperation({ summary: 'Get profile of the currently logged-in resident' })
+  getMyProfile(@Request() req: any) {
+    return this.residentsService.getMyProfile(req.user.id);
+  }
+
+  @Post('me/upload-ktp')
   @UseInterceptors(FileInterceptor('file'))
-  @ApiOperation({ summary: 'Upload KTP image for a resident (uses Cloudinary CDN)' })
-  uploadKtp(@Param('id') id: string, @UploadedFile() file: any, @Request() req: any) {
-    return this.residentsService.uploadKtp(id, file, req.user.id);
+  @ApiOperation({ summary: 'Upload KTP image for current resident profile (uses Cloudinary CDN)' })
+  uploadMyKtp(@UploadedFile() file: any, @Request() req: any) {
+    return this.residentsService.uploadKtpForMyProfile(req.user.id, file);
   }
 
   @Get(':id')
@@ -42,7 +70,7 @@ export class ResidentsController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Update resident details' })
-  update(@Param('id') id: string, @Body() updateDto: UpdateResidentDto, @Request() req: any) {
+  update(@Param('id') id: string, @Body() updateDto: UpdateTenancyDto, @Request() req: any) {
     return this.residentsService.update(id, updateDto, req.user.id);
   }
 
@@ -56,11 +84,5 @@ export class ResidentsController {
   @ApiOperation({ summary: 'Activate resident account with a password' })
   activate(@Body() activateDto: ActivateResidentDto) {
     return this.residentsService.updatePassword(activateDto.id, activateDto.password);
-  }
-
-  @Get('me')
-  @ApiOperation({ summary: 'Get profile of the currently logged-in resident' })
-  getMyProfile(@Request() req: any) {
-    return this.residentsService.getMyProfile(req.user.id);
   }
 }
