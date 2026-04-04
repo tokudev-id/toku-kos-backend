@@ -18,7 +18,9 @@ export class PengaturanController {
   }
 
   @Put()
-  @ApiOperation({ summary: 'Update owner settings (business profile + billing rules)' })
+  @ApiOperation({
+    summary: 'Update owner settings (business profile + billing rules)',
+  })
   updateSettings(@Body() dto: UpdateSettingsDto, @Request() req: any) {
     return this.pengaturanService.updateSettings(req.user.id, dto);
   }

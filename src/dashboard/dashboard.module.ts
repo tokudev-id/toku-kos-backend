@@ -12,7 +12,15 @@ import { MaintenanceTicket } from '../maintenance/entities/maintenance-ticket.en
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Property, Room, Resident, Invoice, Payment, Expense, MaintenanceTicket]),
+    TypeOrmModule.forFeature([
+      Property,
+      Room,
+      Resident,
+      Invoice,
+      Payment,
+      Expense,
+      MaintenanceTicket,
+    ]),
   ],
   controllers: [DashboardController],
   providers: [DashboardService],

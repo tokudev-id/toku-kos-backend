@@ -1,4 +1,15 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, DeleteDateColumn, ManyToOne, OneToMany, JoinColumn, Index } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+  DeleteDateColumn,
+  ManyToOne,
+  OneToMany,
+  JoinColumn,
+  Index,
+} from 'typeorm';
 import { Owner } from '../../auth/entities/owner.entity';
 import { RentContract } from './rent-contract.entity';
 import { ResidentProfile } from './resident-profile.entity';
@@ -9,10 +20,14 @@ export enum ResidentStatus {
 }
 
 @Entity('resident_tenancies')
-@Index('IDX_tenancies_profile_owner_active_unique', ['profile_id', 'owner_id'], {
-  unique: true,
-  where: '"deleted_at" IS NULL',
-})
+@Index(
+  'IDX_tenancies_profile_owner_active_unique',
+  ['profile_id', 'owner_id'],
+  {
+    unique: true,
+    where: '"deleted_at" IS NULL',
+  },
+)
 export class ResidentTenancy {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -42,7 +57,11 @@ export class ResidentTenancy {
   @Column({ type: 'text', nullable: true })
   notes: string;
 
-  @Column({ type: 'enum', enum: ResidentStatus, default: ResidentStatus.ACTIVE })
+  @Column({
+    type: 'enum',
+    enum: ResidentStatus,
+    default: ResidentStatus.ACTIVE,
+  })
   status: ResidentStatus;
 
   @CreateDateColumn({ type: 'timestamp' })
@@ -54,7 +73,7 @@ export class ResidentTenancy {
   @DeleteDateColumn({ type: 'timestamp', nullable: true })
   deleted_at: Date | null;
 
-  @OneToMany(() => RentContract, (contract) => contract.tenancy)
+  @OneToMany(() => RentContract, (contract) => contract.resident)
   history: RentContract[];
 
   get full_name(): string | undefined {

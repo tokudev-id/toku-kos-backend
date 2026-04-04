@@ -1,8 +1,21 @@
-import { Controller, Post, Body, Get, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Get,
+  UseGuards,
+  Request,
+} from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { WhatsappService } from './whatsapp.service';
-import { IsArray, IsString, IsNotEmpty, ValidateNested, IsOptional } from 'class-validator';
+import {
+  IsArray,
+  IsString,
+  IsNotEmpty,
+  ValidateNested,
+  IsOptional,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 class BlastRecipientDto {
@@ -11,7 +24,9 @@ class BlastRecipientDto {
 }
 
 class BlastDto {
-  @IsArray() @ValidateNested({ each: true }) @Type(() => BlastRecipientDto)
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => BlastRecipientDto)
   recipients: BlastRecipientDto[];
 
   @IsString() @IsNotEmpty() message: string;

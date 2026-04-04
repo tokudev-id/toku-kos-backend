@@ -1,4 +1,13 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, DeleteDateColumn, ManyToOne, JoinColumn, Index } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  DeleteDateColumn,
+  ManyToOne,
+  JoinColumn,
+  Index,
+} from 'typeorm';
 import { Invoice } from './invoice.entity';
 
 export enum PaymentMethod {
@@ -32,7 +41,11 @@ export class Payment {
   @Column({ nullable: true })
   proof_file: string;
 
-  @Column({ type: 'enum', enum: PaymentMethod, default: PaymentMethod.MANUAL_TRANSFER })
+  @Column({
+    type: 'enum',
+    enum: PaymentMethod,
+    default: PaymentMethod.MANUAL_TRANSFER,
+  })
   payment_method: PaymentMethod;
 
   @Column({ type: 'timestamp', nullable: true })
@@ -44,7 +57,11 @@ export class Payment {
   @Column({ nullable: true })
   proof_image_url: string;
 
-  @Column({ type: 'enum', enum: PaymentStatus, default: PaymentStatus.PENDING_VERIFICATION })
+  @Column({
+    type: 'enum',
+    enum: PaymentStatus,
+    default: PaymentStatus.PENDING_VERIFICATION,
+  })
   status: PaymentStatus;
 
   @CreateDateColumn({ type: 'timestamp' })
@@ -53,4 +70,3 @@ export class Payment {
   @DeleteDateColumn({ type: 'timestamp', nullable: true })
   deleted_at: Date | null;
 }
-

@@ -1,10 +1,22 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, DeleteDateColumn, ManyToOne, OneToMany, JoinColumn, Index } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+  DeleteDateColumn,
+  ManyToOne,
+  OneToMany,
+  JoinColumn,
+  Index,
+} from 'typeorm';
 import { RentContract } from '../../residents/entities/rent-contract.entity';
 import { Owner } from '../../auth/entities/owner.entity';
 import { InvoiceItem } from './invoice-item.entity';
 
 export enum InvoiceStatus {
   UNPAID = 'UNPAID',
+  PARTIAL = 'PARTIAL',
   PAID = 'PAID',
   VERIFICATION_PENDING = 'VERIFICATION_PENDING',
 }
@@ -62,4 +74,7 @@ export class Invoice {
 
   @OneToMany(() => InvoiceItem, (item) => item.invoice, { cascade: true })
   items: InvoiceItem[];
+
+  @OneToMany('Payment', 'invoice')
+  payments: any[];
 }

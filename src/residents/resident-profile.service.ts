@@ -1,4 +1,8 @@
-import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
@@ -15,13 +19,20 @@ export class ResidentProfileService {
     private readonly fileUploadService: FileUploadService,
   ) {}
 
-  async findOrCreate(email: string | undefined, data: Partial<CreateResidentDto>): Promise<ResidentProfile> {
+  async findOrCreate(
+    email: string | undefined,
+    data: Partial<CreateResidentDto>,
+  ): Promise<ResidentProfile> {
     if (!email) {
-      throw new ConflictException('Email is required to create resident profile');
+      throw new ConflictException(
+        'Email is required to create resident profile',
+      );
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const existing = await this.profileRepository.findOne({ where: { email: normalizedEmail } });
+    const existing = await this.profileRepository.findOne({
+      where: { email: normalizedEmail },
+    });
     if (existing) {
       return existing;
     }
@@ -37,14 +48,18 @@ export class ResidentProfileService {
   }
 
   async findByEmail(email: string): Promise<ResidentProfile | null> {
-    return this.profileRepository.findOne({ where: { email: email.trim().toLowerCase() } });
+    return this.profileRepository.findOne({
+      where: { email: email.trim().toLowerCase() },
+    });
   }
 
   async findById(profileId: string): Promise<ResidentProfile | null> {
     return this.profileRepository.findOne({ where: { id: profileId } });
   }
 
-  async findByEmailWithPassword(email: string): Promise<ResidentProfile | null> {
+  async findByEmailWithPassword(
+    email: string,
+  ): Promise<ResidentProfile | null> {
     return this.profileRepository
       .createQueryBuilder('profile')
       .addSelect('profile.password_hash')
@@ -52,8 +67,13 @@ export class ResidentProfileService {
       .getOne();
   }
 
-  async updateProfile(profileId: string, dto: UpdateProfileDto): Promise<ResidentProfile> {
-    const profile = await this.profileRepository.findOne({ where: { id: profileId } });
+  async updateProfile(
+    profileId: string,
+    dto: UpdateProfileDto,
+  ): Promise<ResidentProfile> {
+    const profile = await this.profileRepository.findOne({
+      where: { id: profileId },
+    });
     if (!profile) throw new NotFoundException('Resident profile not found');
 
     Object.assign(profile, dto);
@@ -67,7 +87,9 @@ export class ResidentProfileService {
   }
 
   async uploadKtp(profileId: string, file: any): Promise<ResidentProfile> {
-    const profile = await this.profileRepository.findOne({ where: { id: profileId } });
+    const profile = await this.profileRepository.findOne({
+      where: { id: profileId },
+    });
     if (!profile) throw new NotFoundException('Resident profile not found');
 
     if (file) {

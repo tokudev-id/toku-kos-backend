@@ -1,4 +1,13 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, DeleteDateColumn, ManyToOne, JoinColumn, Index } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  DeleteDateColumn,
+  ManyToOne,
+  JoinColumn,
+  Index,
+} from 'typeorm';
 import { Owner } from '../../auth/entities/owner.entity';
 
 export enum ExpenseCategory {
@@ -34,7 +43,11 @@ export class Expense {
   @Column({ type: 'text', nullable: true })
   description: string;
 
-  @Column({ type: 'enum', enum: ExpenseCategory, default: ExpenseCategory.OTHER })
+  @Column({
+    type: 'enum',
+    enum: ExpenseCategory,
+    default: ExpenseCategory.OTHER,
+  })
   category: ExpenseCategory;
 
   @Column('decimal', { precision: 10, scale: 2 })

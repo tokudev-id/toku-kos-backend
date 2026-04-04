@@ -1,4 +1,13 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, ManyToOne, JoinColumn, Index } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+  ManyToOne,
+  JoinColumn,
+  Index,
+} from 'typeorm';
 import { ResidentTenancy } from './resident.entity';
 import { Room } from '../../rooms/entities/room.entity';
 
@@ -16,10 +25,6 @@ export class RentContract {
   @Index()
   @Column()
   tenancy_id: string;
-
-  @ManyToOne(() => ResidentTenancy)
-  @JoinColumn({ name: 'tenancy_id' })
-  tenancy: ResidentTenancy;
 
   @ManyToOne(() => ResidentTenancy)
   @JoinColumn({ name: 'tenancy_id' })
@@ -42,7 +47,20 @@ export class RentContract {
   @Column('decimal', { precision: 10, scale: 2 })
   agreed_price_per_month: number;
 
-  @Column({ type: 'enum', enum: ContractStatus, default: ContractStatus.ACTIVE })
+  @Column({ type: 'integer', default: 1 })
+  billing_cycle_months: number;
+
+  @Column('decimal', { precision: 10, scale: 2, default: 0 })
+  deposit_amount: number;
+
+  @Column({ default: false })
+  is_deposit_returned: boolean;
+
+  @Column({
+    type: 'enum',
+    enum: ContractStatus,
+    default: ContractStatus.ACTIVE,
+  })
   status: ContractStatus;
 
   @CreateDateColumn({ type: 'timestamp' })

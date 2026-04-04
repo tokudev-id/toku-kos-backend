@@ -13,7 +13,14 @@ import { FinanceCronService } from './finance-cron.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Invoice, InvoiceItem, Payment, Expense, RentContract, OwnerSettings]),
+    TypeOrmModule.forFeature([
+      Invoice,
+      InvoiceItem,
+      Payment,
+      Expense,
+      RentContract,
+      OwnerSettings,
+    ]),
     IntegrationsModule,
   ],
   controllers: [FinanceController],

@@ -1,4 +1,12 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn, Index, DeleteDateColumn } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  ManyToOne,
+  JoinColumn,
+  Index,
+  DeleteDateColumn,
+} from 'typeorm';
 import { Invoice } from './invoice.entity';
 
 export enum InvoiceItemCategory {
@@ -6,6 +14,7 @@ export enum InvoiceItemCategory {
   ELECTRICITY = 'Listrik',
   WATER = 'Air',
   INTERNET = 'Internet',
+  DEPOSIT = 'Deposit',
   OTHER = 'Lainnya',
 }
 
@@ -31,7 +40,11 @@ export class InvoiceItem {
   @Column('decimal', { precision: 10, scale: 2 })
   unit_price: number;
 
-  @Column({ type: 'enum', enum: InvoiceItemCategory, default: InvoiceItemCategory.OTHER })
+  @Column({
+    type: 'enum',
+    enum: InvoiceItemCategory,
+    default: InvoiceItemCategory.OTHER,
+  })
   category: InvoiceItemCategory;
 
   @DeleteDateColumn({ type: 'timestamp', nullable: true })

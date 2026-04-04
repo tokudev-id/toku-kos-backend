@@ -1,12 +1,22 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, Repository } from 'typeorm';
-import { MaintenanceTicket, TicketStatus } from './entities/maintenance-ticket.entity';
+import {
+  MaintenanceTicket,
+  TicketStatus,
+} from './entities/maintenance-ticket.entity';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 import { UpdateTicketDto } from './dto/update-ticket.dto';
 import { Room } from '../rooms/entities/room.entity';
 import { WhatsappService } from '../integrations/whatsapp.service';
-import { ResidentTenancy, ResidentStatus } from '../residents/entities/resident.entity';
+import {
+  ResidentTenancy,
+  ResidentStatus,
+} from '../residents/entities/resident.entity';
 
 @Injectable()
 export class MaintenanceService {
@@ -20,7 +30,10 @@ export class MaintenanceService {
     private whatsappService: WhatsappService,
   ) {}
 
-  async createByResident(createTicketDto: CreateTicketDto, residentProfileId: string): Promise<MaintenanceTicket> {
+  async createByResident(
+    createTicketDto: CreateTicketDto,
+    residentProfileId: string,
+  ): Promise<MaintenanceTicket> {
     const room = await this.roomsRepository.findOne({
       where: { id: createTicketDto.room_id },
       relations: ['property', 'property.owner'],
@@ -40,7 +53,9 @@ export class MaintenanceService {
     });
 
     if (!tenancy) {
-      throw new ForbiddenException('Resident tenancy not found for this room owner');
+      throw new ForbiddenException(
+        'Resident tenancy not found for this room owner',
+      );
     }
 
     const ticket = this.ticketsRepository.create({
@@ -71,7 +86,10 @@ export class MaintenanceService {
           ],
         );
       } catch (error) {
-        console.error('Failed to send WA notification to owner:', error.message);
+        console.error(
+          'Failed to send WA notification to owner:',
+          error.message,
+        );
       }
     }
 
@@ -86,7 +104,9 @@ export class MaintenanceService {
     });
   }
 
-  async findAllByResident(residentProfileId: string): Promise<MaintenanceTicket[]> {
+  async findAllByResident(
+    residentProfileId: string,
+  ): Promise<MaintenanceTicket[]> {
     const tenancies = await this.tenanciesRepository.find({
       where: { profile_id: residentProfileId, deleted_at: IsNull() },
       select: ['id'],
@@ -101,7 +121,11 @@ export class MaintenanceService {
     });
   }
 
-  async findOne(id: string, userId: string, role: 'OWNER' | 'RESIDENT'): Promise<MaintenanceTicket> {
+  async findOne(
+    id: string,
+    userId: string,
+    role: 'OWNER' | 'RESIDENT',
+  ): Promise<MaintenanceTicket> {
     const ticket = await this.ticketsRepository.findOne({
       where: { id },
       relations: ['room', 'property', 'resident'],
@@ -118,7 +142,9 @@ export class MaintenanceService {
     }
 
     if (normalizedRole === 'RESIDENT') {
-      const tenancy = await this.tenanciesRepository.findOne({ where: { id: ticket.resident_id } });
+      const tenancy = await this.tenanciesRepository.findOne({
+        where: { id: ticket.resident_id },
+      });
       if (!tenancy || tenancy.profile_id !== userId) {
         throw new ForbiddenException();
       }
@@ -127,9 +153,13 @@ export class MaintenanceService {
     return ticket;
   }
 
-  async updateByOwner(id: string, updateTicketDto: UpdateTicketDto, ownerId: string): Promise<MaintenanceTicket> {
+  async updateByOwner(
+    id: string,
+    updateTicketDto: UpdateTicketDto,
+    ownerId: string,
+  ): Promise<MaintenanceTicket> {
     const ticket = await this.findOne(id, ownerId, 'OWNER');
-    
+
     Object.assign(ticket, updateTicketDto);
     return await this.ticketsRepository.save(ticket);
   }

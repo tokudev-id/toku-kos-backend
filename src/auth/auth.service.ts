@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  ConflictException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Owner } from './entities/owner.entity';
@@ -18,7 +22,9 @@ export class AuthService {
   ) {}
 
   async registerOwner(registerDto: RegisterOwnerDto): Promise<any> {
-    const existingOwner = await this.ownersRepository.findOne({ where: { email: registerDto.email } });
+    const existingOwner = await this.ownersRepository.findOne({
+      where: { email: registerDto.email },
+    });
     if (existingOwner) {
       throw new ConflictException('Email already exists');
     }
@@ -41,8 +47,8 @@ export class AuthService {
         email: owner.email,
         full_name: owner.full_name,
         company_name: owner.company_name,
-        role: 'OWNER'
-      }
+        role: 'OWNER',
+      },
     };
   }
 
@@ -56,7 +62,10 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const isMatch = await bcrypt.compare(loginDto.password, owner.password_hash);
+    const isMatch = await bcrypt.compare(
+      loginDto.password,
+      owner.password_hash,
+    );
     if (!isMatch) {
       throw new UnauthorizedException('Invalid credentials');
     }
@@ -69,20 +78,29 @@ export class AuthService {
         email: owner.email,
         full_name: owner.full_name,
         company_name: owner.company_name,
-        role: 'OWNER'
-      }
+        role: 'OWNER',
+      },
     };
   }
 
   async loginResident(loginDto: LoginDto): Promise<any> {
-    const profile = await this.residentProfileService.findByEmailWithPassword(loginDto.email);
+    const profile = await this.residentProfileService.findByEmailWithPassword(
+      loginDto.email,
+    );
     if (!profile || !profile.password_hash) {
-      throw new UnauthorizedException('Invalid credentials or account not set up');
+      throw new UnauthorizedException(
+        'Invalid credentials or account not set up',
+      );
     }
 
-    const isMatch = await bcrypt.compare(loginDto.password, profile.password_hash);
+    const isMatch = await bcrypt.compare(
+      loginDto.password,
+      profile.password_hash,
+    );
     if (!isMatch) {
-      throw new UnauthorizedException('Invalid credentials or account not set up');
+      throw new UnauthorizedException(
+        'Invalid credentials or account not set up',
+      );
     }
 
     const payload = { sub: profile.id, email: profile.email, role: 'resident' };
@@ -93,8 +111,8 @@ export class AuthService {
         email: profile.email,
         full_name: profile.full_name,
         phone_number: profile.phone_number,
-        role: 'RESIDENT'
-      }
+        role: 'RESIDENT',
+      },
     };
   }
 }

@@ -1,4 +1,14 @@
-import { IsNotEmpty, IsString, IsEnum, IsNumber, IsOptional, IsArray, IsBoolean, IsUUID, Min } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsString,
+  IsEnum,
+  IsNumber,
+  IsOptional,
+  IsArray,
+  IsBoolean,
+  IsUUID,
+  Min,
+} from 'class-validator';
 import { RoomType, RoomStatus } from '../entities/room.entity';
 
 export class CreateRoomDto {

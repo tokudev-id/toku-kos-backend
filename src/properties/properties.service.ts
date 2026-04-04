@@ -19,7 +19,10 @@ export class PropertiesService {
     };
   }
 
-  async create(createPropertyDto: CreatePropertyDto, ownerId: string): Promise<Property> {
+  async create(
+    createPropertyDto: CreatePropertyDto,
+    ownerId: string,
+  ): Promise<Property> {
     const { description, ...rest } = createPropertyDto;
     const property = this.propertiesRepository.create({
       ...rest,
@@ -31,7 +34,12 @@ export class PropertiesService {
     return this.normalizeProperty(saved);
   }
 
-  async findAll(ownerId: string, page = 1, limit = 10, search?: string): Promise<{ data: Property[], total: number }> {
+  async findAll(
+    ownerId: string,
+    page = 1,
+    limit = 10,
+    search?: string,
+  ): Promise<{ data: Property[]; total: number }> {
     const qb = this.propertiesRepository
       .createQueryBuilder('property')
       .where('property.owner_id = :ownerId', { ownerId })
@@ -40,7 +48,8 @@ export class PropertiesService {
         'property.available_rooms',
         'property.rooms',
         'room',
-        (queryBuilder) => queryBuilder.where('room.status = :status', { status: 'AVAILABLE' }),
+        (queryBuilder) =>
+          queryBuilder.where('room.status = :status', { status: 'AVAILABLE' }),
       )
       .orderBy('property.created_at', 'DESC')
       .skip((page - 1) * limit)
@@ -71,7 +80,8 @@ export class PropertiesService {
         'property.available_rooms',
         'property.rooms',
         'room',
-        (queryBuilder) => queryBuilder.where('room.status = :status', { status: 'AVAILABLE' }),
+        (queryBuilder) =>
+          queryBuilder.where('room.status = :status', { status: 'AVAILABLE' }),
       )
       .getOne();
 
@@ -81,7 +91,11 @@ export class PropertiesService {
     return this.normalizeProperty(property);
   }
 
-  async update(id: string, updateDto: UpdatePropertyDto, ownerId: string): Promise<Property> {
+  async update(
+    id: string,
+    updateDto: UpdatePropertyDto,
+    ownerId: string,
+  ): Promise<Property> {
     const property = await this.findOne(id, ownerId);
     const { description, ...rest } = updateDto;
 

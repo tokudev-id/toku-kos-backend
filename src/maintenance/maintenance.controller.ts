@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Body, Patch, Param, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  UseGuards,
+  Request,
+} from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { MaintenanceService } from './maintenance.service';
 import { CreateTicketDto } from './dto/create-ticket.dto';
@@ -15,7 +24,10 @@ export class MaintenanceController {
   @Post('resident')
   @ApiOperation({ summary: 'Create a maintenance ticket (Resident)' })
   create(@Body() createTicketDto: CreateTicketDto, @Request() req: any) {
-    return this.maintenanceService.createByResident(createTicketDto, req.user.id);
+    return this.maintenanceService.createByResident(
+      createTicketDto,
+      req.user.id,
+    );
   }
 
   @Get('owner')
@@ -39,7 +51,15 @@ export class MaintenanceController {
 
   @Patch(':id/owner')
   @ApiOperation({ summary: 'Update ticket status/priority (Owner)' })
-  update(@Param('id') id: string, @Body() updateTicketDto: UpdateTicketDto, @Request() req: any) {
-    return this.maintenanceService.updateByOwner(id, updateTicketDto, req.user.id);
+  update(
+    @Param('id') id: string,
+    @Body() updateTicketDto: UpdateTicketDto,
+    @Request() req: any,
+  ) {
+    return this.maintenanceService.updateByOwner(
+      id,
+      updateTicketDto,
+      req.user.id,
+    );
   }
 }

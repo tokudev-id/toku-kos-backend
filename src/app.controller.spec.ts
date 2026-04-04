@@ -1,22 +1,32 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { HealthCheckService, TypeOrmHealthIndicator } from '@nestjs/terminus';
 
 describe('AppController', () => {
   let appController: AppController;
 
   beforeEach(async () => {
+    const healthMock = {
+      check: jest.fn(),
+    };
+    const dbMock = {
+      pingCheck: jest.fn(),
+    };
+
     const app: TestingModule = await Test.createTestingModule({
       controllers: [AppController],
-      providers: [AppService],
+      providers: [
+        { provide: HealthCheckService, useValue: healthMock },
+        { provide: TypeOrmHealthIndicator, useValue: dbMock },
+      ],
     }).compile();
 
     appController = app.get<AppController>(AppController);
   });
 
-  describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
+  describe('health', () => {
+    it('should be defined', () => {
+      expect(appController).toBeDefined();
     });
   });
 });

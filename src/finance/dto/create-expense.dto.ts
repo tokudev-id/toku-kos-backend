@@ -1,4 +1,12 @@
-import { IsNotEmpty, IsNumber, IsDateString, IsOptional, IsString, IsEnum, IsUUID } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsNumber,
+  IsDateString,
+  IsOptional,
+  IsString,
+  IsEnum,
+  IsUUID,
+} from 'class-validator';
 import { ExpenseCategory } from '../entities/expense.entity';
 
 export class CreateExpenseDto {

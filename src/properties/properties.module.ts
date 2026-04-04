@@ -8,6 +8,6 @@ import { Property } from './entities/property.entity';
   imports: [TypeOrmModule.forFeature([Property])],
   controllers: [PropertiesController],
   providers: [PropertiesService],
-  exports: [PropertiesService]
+  exports: [PropertiesService],
 })
 export class PropertiesModule {}

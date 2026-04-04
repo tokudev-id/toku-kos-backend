@@ -1,4 +1,17 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards, Request, Query, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  UseGuards,
+  Request,
+  Query,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { PropertiesService } from './properties.service';
 import { CreatePropertyDto } from './dto/create-property.dto';
@@ -21,7 +34,10 @@ export class PropertiesController {
 
   @Get()
   @ApiOperation({ summary: 'Get all properties for the authenticated owner' })
-  findAll(@Request() req: any, @Query() { page, limit, search }: QueryPropertyDto) {
+  findAll(
+    @Request() req: any,
+    @Query() { page, limit, search }: QueryPropertyDto,
+  ) {
     return this.propertiesService.findAll(req.user.id, page, limit, search);
   }
 
@@ -33,7 +49,11 @@ export class PropertiesController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Update a property' })
-  update(@Param('id') id: string, @Body() updateDto: UpdatePropertyDto, @Request() req: any) {
+  update(
+    @Param('id') id: string,
+    @Body() updateDto: UpdatePropertyDto,
+    @Request() req: any,
+  ) {
     return this.propertiesService.update(id, updateDto, req.user.id);
   }
 

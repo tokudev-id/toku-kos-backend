@@ -7,7 +7,10 @@ export class ActivateResidentDto {
   @IsNotEmpty()
   id: string;
 
-  @ApiProperty({ description: 'New password for the resident account', minLength: 6 })
+  @ApiProperty({
+    description: 'New password for the resident account',
+    minLength: 6,
+  })
   @IsString()
   @MinLength(6)
   password: string;

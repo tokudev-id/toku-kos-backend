@@ -12,7 +12,9 @@ export class PengaturanService {
   ) {}
 
   async getSettings(ownerId: string): Promise<OwnerSettings> {
-    let settings = await this.settingsRepository.findOne({ where: { owner_id: ownerId } });
+    let settings = await this.settingsRepository.findOne({
+      where: { owner_id: ownerId },
+    });
     if (!settings) {
       settings = this.settingsRepository.create({ owner_id: ownerId });
       settings = await this.settingsRepository.save(settings);
@@ -20,8 +22,13 @@ export class PengaturanService {
     return settings;
   }
 
-  async updateSettings(ownerId: string, dto: UpdateSettingsDto): Promise<OwnerSettings> {
-    let settings = await this.settingsRepository.findOne({ where: { owner_id: ownerId } });
+  async updateSettings(
+    ownerId: string,
+    dto: UpdateSettingsDto,
+  ): Promise<OwnerSettings> {
+    let settings = await this.settingsRepository.findOne({
+      where: { owner_id: ownerId },
+    });
     if (!settings) {
       settings = this.settingsRepository.create({ owner_id: ownerId, ...dto });
     } else {

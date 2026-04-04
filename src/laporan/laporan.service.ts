@@ -51,7 +51,10 @@ export class LaporanService {
       d.setMonth(d.getMonth() - i);
       const from = new Date(d.getFullYear(), d.getMonth(), 1);
       const to = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59);
-      const label = from.toLocaleString('id-ID', { month: 'short', year: '2-digit' });
+      const label = from.toLocaleString('id-ID', {
+        month: 'short',
+        year: '2-digit',
+      });
       months.push({ label, from, to });
     }
 
@@ -84,13 +87,12 @@ export class LaporanService {
 
   async exportReport(ownerId: string): Promise<string> {
     const data = await this.getCashflow(ownerId, 12); // Export last 12 months
-    const header = ['Bulan', 'Pemasukan', 'Pengeluaran', 'Laba Bersih'].join(',');
-    const rows = data.map(d => [
-      d.month,
-      d.income,
-      d.expense,
-      d.income - d.expense
-    ].join(','));
+    const header = ['Bulan', 'Pemasukan', 'Pengeluaran', 'Laba Bersih'].join(
+      ',',
+    );
+    const rows = data.map((d) =>
+      [d.month, d.income, d.expense, d.income - d.expense].join(','),
+    );
     return [header, ...rows].join('\n');
   }
 }

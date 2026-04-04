@@ -52,7 +52,9 @@ export class FileUploadService {
               folder: options.folder,
             });
           } else {
-            reject(new BadRequestException('Upload failed: No result returned'));
+            reject(
+              new BadRequestException('Upload failed: No result returned'),
+            );
           }
         },
       );

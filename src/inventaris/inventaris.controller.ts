@@ -1,7 +1,23 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, UseGuards, Request, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  UseGuards,
+  Request,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { InventarisService } from './inventaris.service';
-import { CreateInventoryTemplateDto, UpdateInventoryTemplateDto, UpdateRoomInventoryItemDto } from './dto/inventory.dto';
+import {
+  CreateInventoryTemplateDto,
+  UpdateInventoryTemplateDto,
+  UpdateRoomInventoryItemDto,
+} from './dto/inventory.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @ApiTags('Inventaris')
@@ -25,7 +41,11 @@ export class InventarisController {
 
   @Patch('templates/:id')
   @ApiOperation({ summary: 'Update an inventory template item' })
-  updateTemplate(@Param('id') id: string, @Body() dto: UpdateInventoryTemplateDto, @Request() req: any) {
+  updateTemplate(
+    @Param('id') id: string,
+    @Body() dto: UpdateInventoryTemplateDto,
+    @Request() req: any,
+  ) {
     return this.inventarisService.updateTemplate(id, dto, req.user.id);
   }
 
@@ -44,7 +64,10 @@ export class InventarisController {
 
   @Patch('rooms/:roomId/items/:itemId')
   @ApiOperation({ summary: 'Update condition/qty of a room inventory item' })
-  updateRoomItem(@Param('itemId') itemId: string, @Body() dto: UpdateRoomInventoryItemDto) {
+  updateRoomItem(
+    @Param('itemId') itemId: string,
+    @Body() dto: UpdateRoomInventoryItemDto,
+  ) {
     return this.inventarisService.updateRoomInventoryItem(itemId, dto);
   }
 }

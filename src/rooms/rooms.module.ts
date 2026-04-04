@@ -8,7 +8,12 @@ import { SaasModule } from '../saas/saas.module';
 import { MediaModule } from '../media/media.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Room]), PropertiesModule, SaasModule, MediaModule],
+  imports: [
+    TypeOrmModule.forFeature([Room]),
+    PropertiesModule,
+    SaasModule,
+    MediaModule,
+  ],
   controllers: [RoomsController],
   providers: [RoomsService],
 })

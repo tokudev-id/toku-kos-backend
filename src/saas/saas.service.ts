@@ -1,7 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Subscription, SubscriptionStatus } from './entities/subscription.entity';
+import {
+  Subscription,
+  SubscriptionStatus,
+} from './entities/subscription.entity';
 import { SubscriptionPlan } from './entities/subscription-plan.entity';
 import { Room } from '../rooms/entities/room.entity';
 
@@ -21,18 +24,23 @@ export class SaasService {
   }
 
   async getActiveSubscription(ownerId: string): Promise<Subscription | null> {
-    return this.subscriptionsRepository.findOne({
-      where: { owner_id: ownerId, status: SubscriptionStatus.ACTIVE },
-      relations: ['plan'],
-      order: { created_at: 'DESC' },
-    }) ?? this.subscriptionsRepository.findOne({
-      where: { owner_id: ownerId },
-      relations: ['plan'],
-      order: { created_at: 'DESC' },
-    });
+    return (
+      this.subscriptionsRepository.findOne({
+        where: { owner_id: ownerId, status: SubscriptionStatus.ACTIVE },
+        relations: ['plan'],
+        order: { created_at: 'DESC' },
+      }) ??
+      this.subscriptionsRepository.findOne({
+        where: { owner_id: ownerId },
+        relations: ['plan'],
+        order: { created_at: 'DESC' },
+      })
+    );
   }
 
-  async getUsage(ownerId: string): Promise<{ rooms_used: number; plan_room_limit: number | null }> {
+  async getUsage(
+    ownerId: string,
+  ): Promise<{ rooms_used: number; plan_room_limit: number | null }> {
     const subscription = await this.getActiveSubscription(ownerId);
     const rooms_used = await this.roomsRepository
       .createQueryBuilder('room')
@@ -46,7 +54,10 @@ export class SaasService {
     };
   }
 
-  async upgradeSubscription(ownerId: string, planId: string): Promise<Subscription> {
+  async upgradeSubscription(
+    ownerId: string,
+    planId: string,
+  ): Promise<Subscription> {
     const plan = await this.plansRepository.findOne({ where: { id: planId } });
     if (!plan) throw new NotFoundException(`Plan ${planId} not found`);
 
@@ -58,7 +69,7 @@ export class SaasService {
       currentSub.status = SubscriptionStatus.CANCELLED;
       await this.subscriptionsRepository.save(currentSub);
     }
-    
+
     // Create new subscription immediately
     const now = new Date();
     const nextMonth = new Date(now);

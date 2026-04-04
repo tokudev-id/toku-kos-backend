@@ -11,16 +11,24 @@ export class WhatsappService {
 
   constructor(private configService: ConfigService) {
     this.apiKey = this.configService.get<string>('WHATSAPP_ACCESS_TOKEN') || '';
-    this.phoneNumberId = this.configService.get<string>('WHATSAPP_PHONE_NUMBER_ID') || '';
-    this.version = this.configService.get<string>('WHATSAPP_API_VERSION', 'v17.0');
+    this.phoneNumberId =
+      this.configService.get<string>('WHATSAPP_PHONE_NUMBER_ID') || '';
+    this.version = this.configService.get<string>(
+      'WHATSAPP_API_VERSION',
+      'v17.0',
+    );
   }
 
-  async sendTemplateMessage(to: string, templateName: string, components: any[]) {
+  async sendTemplateMessage(
+    to: string,
+    templateName: string,
+    components: any[],
+  ) {
     // Standardize phone number for WhatsApp (remove +, space, etc)
     const formattedTo = to.replace(/\D/g, '');
 
     const url = `https://graph.facebook.com/${this.version}/${this.phoneNumberId}/messages`;
-    
+
     try {
       const response = await axios.post(
         url,
@@ -42,7 +50,9 @@ export class WhatsappService {
         },
       );
 
-      this.logger.log(`WhatsApp message sent to ${formattedTo}: ${response.data.messages[0].id}`);
+      this.logger.log(
+        `WhatsApp message sent to ${formattedTo}: ${response.data.messages[0].id}`,
+      );
       return response.data;
     } catch (error) {
       this.logger.error(
@@ -76,12 +86,19 @@ export class WhatsappService {
       this.logger.log(`WA text sent to ${formattedTo}`);
       return response.data;
     } catch (error) {
-      this.logger.error(`Failed to send WA text: ${error.response?.data?.error?.message || error.message}`);
+      this.logger.error(
+        `Failed to send WA text: ${error.response?.data?.error?.message || error.message}`,
+      );
       throw error;
     }
   }
 
-  async sendInvoiceNotification(to: string, residentName: string, amount: number, dueDate: string) {
+  async sendInvoiceNotification(
+    to: string,
+    residentName: string,
+    amount: number,
+    dueDate: string,
+  ) {
     // Example using a hypothetical 'invoice_notification' template
     const components = [
       {

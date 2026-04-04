@@ -26,7 +26,9 @@ async function bootstrap() {
 
   const config = new DocumentBuilder()
     .setTitle('TokuKosManagement B2B SaaS API')
-    .setDescription('The core API documentation for Kost / Property Management system')
+    .setDescription(
+      'The core API documentation for Kost / Property Management system',
+    )
     .setVersion('1.0')
     .addBearerAuth()
     .build();

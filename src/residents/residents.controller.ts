@@ -1,4 +1,16 @@
-import { Controller, Get, Post, Patch, Body, Param, UseGuards, Request, Query, UseInterceptors, UploadedFile } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Body,
+  Param,
+  UseGuards,
+  Request,
+  Query,
+  UseInterceptors,
+  UploadedFile,
+} from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { ResidentsService } from './residents.service';
@@ -7,6 +19,7 @@ import { CreateResidentDto } from './dto/create-resident.dto';
 import { CreateContractDto } from './dto/create-contract.dto';
 import { UpdateTenancyDto } from './dto/update-resident.dto';
 import { ActivateResidentDto } from './dto/activate-resident.dto';
+import { UpdateContractDto } from './dto/update-contract.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @ApiTags('Residents')
@@ -20,8 +33,14 @@ export class ResidentsController {
   ) {}
 
   @Post(':id/assign-room')
-  @ApiOperation({ summary: 'Assign a room and create a rent contract for this resident' })
-  assignRoom(@Param('id') id: string, @Body() dto: CreateContractDto, @Request() req: any) {
+  @ApiOperation({
+    summary: 'Assign a room and create a rent contract for this resident',
+  })
+  assignRoom(
+    @Param('id') id: string,
+    @Body() dto: CreateContractDto,
+    @Request() req: any,
+  ) {
     return this.contractService.assignRoom(id, req.user.id, dto);
   }
 
@@ -31,9 +50,23 @@ export class ResidentsController {
     return this.contractService.getContracts(id, req.user.id);
   }
 
+  @Patch(':id/contracts/:contractId')
+  @ApiOperation({ summary: 'Update contract dates or agreed price (admin override)' })
+  updateContract(
+    @Param('id') id: string,
+    @Param('contractId') contractId: string,
+    @Body() dto: UpdateContractDto,
+    @Request() req: any,
+  ) {
+    return this.contractService.updateContract(id, contractId, req.user.id, dto);
+  }
+
   @Post(':id/contracts/:contractId/terminate')
   @ApiOperation({ summary: 'Terminate an active rent contract' })
-  terminateContract(@Param('contractId') contractId: string, @Request() req: any) {
+  terminateContract(
+    @Param('contractId') contractId: string,
+    @Request() req: any,
+  ) {
     return this.contractService.terminateContract(contractId, req.user.id);
   }
 
@@ -57,7 +90,10 @@ export class ResidentsController {
 
   @Post('me/upload-ktp')
   @UseInterceptors(FileInterceptor('file'))
-  @ApiOperation({ summary: 'Upload KTP image for current resident profile (uses Cloudinary CDN)' })
+  @ApiOperation({
+    summary:
+      'Upload KTP image for current resident profile (uses Cloudinary CDN)',
+  })
   uploadMyKtp(@UploadedFile() file: any, @Request() req: any) {
     return this.residentsService.uploadKtpForMyProfile(req.user.id, file);
   }
@@ -70,7 +106,11 @@ export class ResidentsController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Update resident details' })
-  update(@Param('id') id: string, @Body() updateDto: UpdateTenancyDto, @Request() req: any) {
+  update(
+    @Param('id') id: string,
+    @Body() updateDto: UpdateTenancyDto,
+    @Request() req: any,
+  ) {
     return this.residentsService.update(id, updateDto, req.user.id);
   }
 
@@ -83,6 +123,9 @@ export class ResidentsController {
   @Post('activate')
   @ApiOperation({ summary: 'Activate resident account with a password' })
   activate(@Body() activateDto: ActivateResidentDto) {
-    return this.residentsService.updatePassword(activateDto.id, activateDto.password);
+    return this.residentsService.updatePassword(
+      activateDto.id,
+      activateDto.password,
+    );
   }
 }

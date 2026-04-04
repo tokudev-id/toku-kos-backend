@@ -1,6 +1,9 @@
 import { IsEnum, IsOptional, IsString } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { TicketStatus, TicketPriority } from '../entities/maintenance-ticket.entity';
+import {
+  TicketStatus,
+  TicketPriority,
+} from '../entities/maintenance-ticket.entity';
 
 export class UpdateTicketDto {
   @ApiProperty({ enum: TicketStatus, required: false })

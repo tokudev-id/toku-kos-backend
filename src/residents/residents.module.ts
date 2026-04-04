@@ -10,12 +10,19 @@ import { FileUploadModule } from '../common/services/file-upload.module';
 import { IntegrationsModule } from '../integrations/integrations.module';
 import { ResidentProfileService } from './resident-profile.service';
 import { RentContractService } from './rent-contract.service';
+import { FinanceModule } from '../finance/finance.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([ResidentProfile, ResidentTenancy, RentContract, Room]),
+    TypeOrmModule.forFeature([
+      ResidentProfile,
+      ResidentTenancy,
+      RentContract,
+      Room,
+    ]),
     FileUploadModule,
     IntegrationsModule,
+    FinanceModule,
   ],
   controllers: [ResidentsController],
   providers: [ResidentsService, ResidentProfileService, RentContractService],

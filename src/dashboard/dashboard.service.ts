@@ -7,7 +7,10 @@ import { Resident } from '../residents/entities/resident.entity';
 import { Invoice, InvoiceStatus } from '../finance/entities/invoice.entity';
 import { Payment, PaymentStatus } from '../finance/entities/payment.entity';
 import { Expense } from '../finance/entities/expense.entity';
-import { MaintenanceTicket, TicketStatus } from '../maintenance/entities/maintenance-ticket.entity';
+import {
+  MaintenanceTicket,
+  TicketStatus,
+} from '../maintenance/entities/maintenance-ticket.entity';
 
 interface RoomStats {
   total: number;
@@ -157,7 +160,10 @@ export class DashboardService {
       .innerJoin('room.property', 'property')
       .where('property.owner_id = :ownerId', { ownerId })
       .select('COUNT(room.id)', 'total')
-      .addSelect(`SUM(CASE WHEN room.status = '${RoomStatus.OCCUPIED}' THEN 1 ELSE 0 END)`, 'occupied')
+      .addSelect(
+        `SUM(CASE WHEN room.status = '${RoomStatus.OCCUPIED}' THEN 1 ELSE 0 END)`,
+        'occupied',
+      )
       .getRawOne<{ total: string; occupied: string }>();
 
     return {
@@ -171,9 +177,19 @@ export class DashboardService {
       .createQueryBuilder('invoice')
       .where('invoice.owner_id = :ownerId', { ownerId })
       .select('COALESCE(SUM(invoice.total_amount), 0)', 'totalBilled')
-      .addSelect(`COALESCE(SUM(CASE WHEN invoice.status = '${InvoiceStatus.PAID}' THEN invoice.total_amount ELSE 0 END), 0)`, 'paidAmount')
-      .addSelect(`COUNT(CASE WHEN invoice.status = '${InvoiceStatus.UNPAID}' AND invoice.due_date < NOW() THEN 1 END)`, 'overdueCount')
-      .getRawOne<{ totalBilled: string; paidAmount: string; overdueCount: string }>();
+      .addSelect(
+        `COALESCE(SUM(CASE WHEN invoice.status = '${InvoiceStatus.PAID}' THEN invoice.total_amount ELSE 0 END), 0)`,
+        'paidAmount',
+      )
+      .addSelect(
+        `COUNT(CASE WHEN invoice.status = '${InvoiceStatus.UNPAID}' AND invoice.due_date < NOW() THEN 1 END)`,
+        'overdueCount',
+      )
+      .getRawOne<{
+        totalBilled: string;
+        paidAmount: string;
+        overdueCount: string;
+      }>();
 
     return {
       totalBilled: parseFloat(invoiceStats?.totalBilled ?? '0') || 0,
@@ -182,14 +198,18 @@ export class DashboardService {
     };
   }
 
-  private async getPaymentReminders(ownerId: string): Promise<PaymentReminderSummary[]> {
+  private async getPaymentReminders(
+    ownerId: string,
+  ): Promise<PaymentReminderSummary[]> {
     const reminders = await this.invoicesRepository
       .createQueryBuilder('invoice')
       .innerJoinAndSelect('invoice.contract', 'contract')
       .innerJoinAndSelect('contract.resident', 'resident')
       .innerJoinAndSelect('contract.room', 'room')
       .where('invoice.owner_id = :ownerId', { ownerId })
-      .andWhere(`invoice.status IN ('${InvoiceStatus.UNPAID}', '${InvoiceStatus.VERIFICATION_PENDING}')`)
+      .andWhere(
+        `invoice.status IN ('${InvoiceStatus.UNPAID}', '${InvoiceStatus.VERIFICATION_PENDING}')`,
+      )
       .orderBy('invoice.due_date', 'ASC')
       .take(10)
       .getMany();
@@ -205,7 +225,9 @@ export class DashboardService {
     }));
   }
 
-  private async getOccupancyPerProperty(ownerId: string): Promise<OccupancyEntry[]> {
+  private async getOccupancyPerProperty(
+    ownerId: string,
+  ): Promise<OccupancyEntry[]> {
     const rows = await this.roomsRepository
       .createQueryBuilder('room')
       .innerJoin('room.property', 'property')
@@ -213,11 +235,19 @@ export class DashboardService {
       .select('property.id', 'property_id')
       .addSelect('property.name', 'property_name')
       .addSelect('COUNT(room.id)', 'total')
-      .addSelect(`SUM(CASE WHEN room.status = '${RoomStatus.OCCUPIED}' THEN 1 ELSE 0 END)`, 'occupied')
+      .addSelect(
+        `SUM(CASE WHEN room.status = '${RoomStatus.OCCUPIED}' THEN 1 ELSE 0 END)`,
+        'occupied',
+      )
       .groupBy('property.id')
       .addGroupBy('property.name')
       .orderBy('property.name', 'ASC')
-      .getRawMany<{ property_id: string; property_name: string; total: string; occupied: string }>();
+      .getRawMany<{
+        property_id: string;
+        property_name: string;
+        total: string;
+        occupied: string;
+      }>();
 
     return rows.map((row) => {
       const totalRooms = parseInt(row.total, 10) || 0;
@@ -228,23 +258,40 @@ export class DashboardService {
         property_name: row.property_name,
         total_rooms: totalRooms,
         occupied_rooms: occupiedRooms,
-        occupancy_rate: totalRooms > 0 ? Math.round((occupiedRooms / totalRooms) * 100) : 0,
+        occupancy_rate:
+          totalRooms > 0 ? Math.round((occupiedRooms / totalRooms) * 100) : 0,
       };
     });
   }
 
-  private async getMonthlyRevenue(ownerId: string, since: Date): Promise<MonthlyRevenueEntry[]> {
+  private async getMonthlyRevenue(
+    ownerId: string,
+    since: Date,
+  ): Promise<MonthlyRevenueEntry[]> {
     const rows = await this.paymentsRepository
       .createQueryBuilder('payment')
       .innerJoin('payment.invoice', 'invoice')
       .where('invoice.owner_id = :ownerId', { ownerId })
       .andWhere('payment.status = :status', { status: PaymentStatus.VERIFIED })
-      .andWhere('COALESCE(payment.payment_date, payment.created_at) >= :since', { since })
-      .select(`TO_CHAR(COALESCE(payment.payment_date, payment.created_at), 'Mon')`, 'month')
-      .addSelect(`TO_CHAR(COALESCE(payment.payment_date, payment.created_at), 'YYYY-MM')`, 'month_key')
+      .andWhere(
+        'COALESCE(payment.payment_date, payment.created_at) >= :since',
+        { since },
+      )
+      .select(
+        `TO_CHAR(COALESCE(payment.payment_date, payment.created_at), 'Mon')`,
+        'month',
+      )
+      .addSelect(
+        `TO_CHAR(COALESCE(payment.payment_date, payment.created_at), 'YYYY-MM')`,
+        'month_key',
+      )
       .addSelect('COALESCE(SUM(payment.amount), 0)', 'revenue')
-      .groupBy(`TO_CHAR(COALESCE(payment.payment_date, payment.created_at), 'Mon')`)
-      .addGroupBy(`TO_CHAR(COALESCE(payment.payment_date, payment.created_at), 'YYYY-MM')`)
+      .groupBy(
+        `TO_CHAR(COALESCE(payment.payment_date, payment.created_at), 'Mon')`,
+      )
+      .addGroupBy(
+        `TO_CHAR(COALESCE(payment.payment_date, payment.created_at), 'YYYY-MM')`,
+      )
       .orderBy('month_key', 'ASC')
       .getRawMany<{ month: string; month_key: string; revenue: string }>();
 
@@ -254,7 +301,9 @@ export class DashboardService {
     }));
   }
 
-  private async getExpenseBreakdown(ownerId: string): Promise<ExpenseBreakdownEntry[]> {
+  private async getExpenseBreakdown(
+    ownerId: string,
+  ): Promise<ExpenseBreakdownEntry[]> {
     const rows = await this.expensesRepository
       .createQueryBuilder('expense')
       .where('expense.owner_id = :ownerId', { ownerId })
@@ -270,14 +319,18 @@ export class DashboardService {
     }));
   }
 
-  private async getRecentMaintenance(ownerId: string): Promise<RecentMaintenanceSummary[]> {
+  private async getRecentMaintenance(
+    ownerId: string,
+  ): Promise<RecentMaintenanceSummary[]> {
     const tickets = await this.maintenanceRepository
       .createQueryBuilder('ticket')
       .innerJoinAndSelect('ticket.room', 'room')
       .innerJoinAndSelect('ticket.property', 'property')
       .innerJoinAndSelect('ticket.resident', 'resident')
       .where('ticket.owner_id = :ownerId', { ownerId })
-      .andWhere('ticket.status IN (:...statuses)', { statuses: [TicketStatus.OPEN, TicketStatus.IN_PROGRESS] })
+      .andWhere('ticket.status IN (:...statuses)', {
+        statuses: [TicketStatus.OPEN, TicketStatus.IN_PROGRESS],
+      })
       .orderBy('ticket.created_at', 'DESC')
       .take(5)
       .getMany();

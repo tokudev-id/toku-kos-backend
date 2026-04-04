@@ -84,7 +84,7 @@ async function seed() {
     // 3. Create Rooms
     console.log('Seeding Rooms...');
     const roomRepo = AppDataSource.getRepository(Room);
-    
+
     // Rooms for Owner 1, Property 1
     const rooms1 = [];
     for (let i = 1; i <= 5; i++) {
@@ -100,7 +100,7 @@ async function seed() {
         }),
       );
     }
-    
+
     // Rooms for Owner 2, Property 3
     const rooms3 = [];
     for (let i = 1; i <= 3; i++) {
@@ -179,40 +179,46 @@ async function seed() {
     // 5. Create Contracts
     console.log('Seeding Contracts...');
     const contractRepo = AppDataSource.getRepository(RentContract);
-    
+
     // Contract Owner 1
-    await contractRepo.save(contractRepo.create({
-      tenancy_id: tenancyA1.id,
-      room_id: rooms1[0].id,
-      start_date: new Date('2024-01-01'),
-      end_date: new Date('2024-12-31'),
-      agreed_price_per_month: 2500000,
-      status: ContractStatus.ACTIVE,
-    }));
-    
+    await contractRepo.save(
+      contractRepo.create({
+        tenancy_id: tenancyA1.id,
+        room_id: rooms1[0].id,
+        start_date: new Date('2024-01-01'),
+        end_date: new Date('2024-12-31'),
+        agreed_price_per_month: 2500000,
+        status: ContractStatus.ACTIVE,
+      }),
+    );
+
     // Contract Owner 2
-    await contractRepo.save(contractRepo.create({
-      tenancy_id: tenancyB1.id,
-      room_id: rooms3[0].id,
-      start_date: new Date('2024-02-01'),
-      end_date: new Date('2025-01-31'),
-      agreed_price_per_month: 1500000,
-      status: ContractStatus.ACTIVE,
-    }));
+    await contractRepo.save(
+      contractRepo.create({
+        tenancy_id: tenancyB1.id,
+        room_id: rooms3[0].id,
+        start_date: new Date('2024-02-01'),
+        end_date: new Date('2025-01-31'),
+        agreed_price_per_month: 1500000,
+        status: ContractStatus.ACTIVE,
+      }),
+    );
 
     // 6. Create Maintenance Ticket
     console.log('Seeding Maintenance Tickets...');
     const ticketRepo = AppDataSource.getRepository(MaintenanceTicket);
-    await ticketRepo.save(ticketRepo.create({
-      owner_id: owner1.id,
-      property_id: prop1.id,
-      room_id: rooms1[0].id,
-      resident_id: tenancyA1.id,
-      title: 'AC Tidak Dingin',
-      description: 'AC di kamar rembes air dan udara kurang dingin.',
-      status: TicketStatus.OPEN,
-      priority: TicketPriority.HIGH,
-    }));
+    await ticketRepo.save(
+      ticketRepo.create({
+        owner_id: owner1.id,
+        property_id: prop1.id,
+        room_id: rooms1[0].id,
+        resident_id: tenancyA1.id,
+        title: 'AC Tidak Dingin',
+        description: 'AC di kamar rembes air dan udara kurang dingin.',
+        status: TicketStatus.OPEN,
+        priority: TicketPriority.HIGH,
+      }),
+    );
 
     console.log('Seeding completed successfully! 🚀');
     console.log('-----------------------------------');

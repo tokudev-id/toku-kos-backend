@@ -13,4 +13,12 @@ export class CreateContractDto {
   @IsNumber()
   @Min(0)
   agreed_price_per_month: number;
+
+  @IsNumber()
+  @Min(1)
+  billing_cycle_months?: number;
+
+  @IsNumber()
+  @Min(0)
+  deposit_amount?: number;
 }
